@@ -106,7 +106,7 @@ export default function QuizzesPage() {
                   <h3 className="text-sm font-bold text-slate-900 leading-relaxed">{q.question}</h3>
 
                   <div className="space-y-2 pt-2">
-                    {q.options.map((opt, oIdx) => {
+                    {q.options?.map((opt, oIdx) => {
                       const isSelected = answers[q.id] === oIdx;
                       return (
                         <div
