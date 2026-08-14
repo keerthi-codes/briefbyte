@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Search, BookOpen, Layers, Zap, X, ArrowRight } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Search, BookOpen, Zap, X, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 interface CommandPaletteProps {
@@ -52,34 +53,37 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     return () => clearTimeout(timer);
   }, [query]);
 
-  if (!isOpen) return null;
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/70 backdrop-blur-sm transition-all animate-fadeIn">
-      <div className="w-full max-w-2xl bg-surface border border-white/10 rounded-2xl shadow-glass overflow-hidden">
+  if (!isOpen || !mounted) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-slate-900/40 backdrop-blur-md transition-all animate-fadeIn">
+      <div className="w-full max-w-2xl bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden font-sans">
         {/* Search Input Bar */}
-        <div className="flex items-center px-4 py-3.5 border-b border-border bg-surface-elevated/50">
-          <Search className="w-5 h-5 text-indigo-400 mr-3" />
+        <div className="flex items-center px-5 py-4 border-b border-slate-200 bg-slate-50">
+          <Search className="w-5 h-5 text-emerald-600 mr-3 flex-shrink-0" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search notes, OCR text, formulas, flashcards, concepts... (Cmd+K)"
-            className="w-full bg-transparent text-white placeholder-zinc-500 focus:outline-none text-sm font-medium"
+            className="w-full bg-transparent text-slate-900 placeholder-slate-500 focus:outline-none text-sm font-bold tracking-tight"
             autoFocus
           />
           <button
             onClick={onClose}
-            className="p-1 text-zinc-400 hover:text-white rounded-lg hover:bg-white/5 transition"
+            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-xl hover:bg-slate-200 transition ml-2"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Results List */}
-        <div className="max-h-96 overflow-y-auto p-3 space-y-2">
+        <div className="max-h-96 overflow-y-auto p-4 space-y-2">
           {loading ? (
-            <div className="py-8 text-center text-zinc-400 text-sm animate-pulse">
+            <div className="py-8 text-center text-slate-600 text-xs font-mono font-bold animate-pulse">
               Searching knowledge graph & OCR text...
             </div>
           ) : results.length > 0 ? (
@@ -88,70 +92,95 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                 key={idx}
                 href={item.type === "note" ? `/notes/${item.id}` : "/flashcards"}
                 onClick={onClose}
-                className="flex items-start justify-between p-3 rounded-xl hover:bg-white/5 border border-transparent hover:border-white/10 transition group"
+                className="flex items-start justify-between p-4 rounded-2xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 transition group shadow-sm"
               >
                 <div className="flex items-start space-x-3">
-                  <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 mt-0.5">
+                  <div className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-700 mt-0.5 font-bold">
                     {item.type === "note" ? (
                       <BookOpen className="w-4 h-4" />
                     ) : (
-                      <Zap className="w-4 h-4 text-emerald-400" />
+                      <Zap className="w-4 h-4 text-emerald-600" />
                     )}
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold text-white group-hover:text-indigo-300 transition">
+                    <h4 className="text-sm font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
                       {item.title}
                     </h4>
-                    <p className="text-xs text-zinc-400 line-clamp-1 mt-0.5">{item.snippet}</p>
-                    <span className="inline-block text-[10px] uppercase font-mono tracking-wider px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 mt-1.5">
+                    <p className="text-xs text-slate-600 line-clamp-1 mt-0.5 font-medium">{item.snippet}</p>
+                    <span className="inline-block text-[10px] uppercase font-mono font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 mt-2 border border-slate-300">
                       {item.subject}
                     </span>
                   </div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-zinc-500 group-hover:text-white transition transform group-hover:translate-x-1" />
+                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition transform group-hover:translate-x-1" />
               </Link>
             ))
           ) : query ? (
-            <div className="py-8 text-center text-zinc-500 text-sm">
+            <div className="py-8 text-center text-slate-600 text-xs font-mono font-bold">
               No direct matches found for "{query}". Try "neural", "calculus", or "perceptron".
             </div>
           ) : (
-            <div className="py-6 px-3">
-              <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Quick Suggestions</span>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {["Neural Networks", "Activation Functions", "Gradient Vector", "BST Properties", "Backpropagation"].map(
-                  (tag) => (
-                    <button
-                      key={tag}
-                      onClick={() => setQuery(tag)}
-                      className="px-3 py-1.5 rounded-lg bg-surface-elevated text-xs font-medium text-zinc-300 border border-border hover:border-indigo-500/50 hover:text-white transition"
-                    >
-                      {tag}
-                    </button>
-                  )
-                )}
+            <div className="py-4 px-2 space-y-3">
+              <span className="text-[11px] font-extrabold font-mono text-slate-700 uppercase tracking-wider">Quick Suggestions</span>
+              <div className="flex flex-wrap gap-2.5">
+                {[
+                  "Neural Networks",
+                  "Activation Functions",
+                  "Gradient Vector",
+                  "BST Properties",
+                  "Backpropagation"
+                ].map((term) => (
+                  <button
+                    key={term}
+                    onClick={() => setQuery(term)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-emerald-600 text-slate-800 hover:text-white text-xs font-bold rounded-xl border border-slate-300 transition shadow-sm"
+                  >
+                    {term}
+                  </button>
+                ))}
               </div>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2.5 bg-zinc-950/80 border-t border-border flex items-center justify-between text-xs text-zinc-500 font-mono">
+        <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-600 font-mono font-semibold">
           <span>Tip: Semantic Search searches OCR text + summaries</span>
-          <span>ESC to close</span>
+          <span className="bg-slate-200 px-2 py-0.5 rounded-md text-slate-800 font-bold">ESC to close</span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
-function getFallbackSearch(query: string) {
-  const q = query.toLowerCase();
-  const items = [
-    { type: "note", id: 1, title: "Neural Networks & Deep Learning Fundamentals", snippet: "Perceptron architecture, Sigmoid vs ReLU, loss functions", subject: "Artificial Intelligence" },
-    { type: "note", id: 2, title: "Multivariable Calculus & Partial Derivatives", snippet: "Gradient vectors grad(f) = [df/dx, df/dy]^T", subject: "Mathematics" },
-    { type: "flashcard", id: 1, title: "What is Perceptron linear combination formula?", snippet: "Answer: z = w^T * x + b", subject: "Architecture" },
-    { type: "flashcard", id: 2, title: "Why use ReLU over Sigmoid?", snippet: "Answer: Prevents vanishing gradient issue", subject: "Activations" }
+function getFallbackSearch(q: string) {
+  const queryLower = q.toLowerCase();
+  const mockItems = [
+    {
+      id: 1,
+      type: "note",
+      title: "Neural Networks & Deep Learning Fundamentals",
+      snippet: "Perceptron architecture, Sigmoid vs ReLU activation functions, and backpropagation loss optimization.",
+      subject: "Artificial Intelligence"
+    },
+    {
+      id: 2,
+      type: "note",
+      title: "Multivariable Calculus & Partial Derivatives",
+      snippet: "Gradient vector grad(f), directional derivatives, and Lagrange Multipliers.",
+      subject: "Mathematics"
+    },
+    {
+      id: 3,
+      type: "flashcard",
+      title: "Perceptron Linear Formula",
+      snippet: "z = w^T * x + b equation for activation calculation.",
+      subject: "Artificial Intelligence"
+    }
   ];
-  return items.filter((i) => i.title.toLowerCase().includes(q) || i.snippet.toLowerCase().includes(q));
+
+  return mockItems.filter(
+    (item) => item.title.toLowerCase().includes(queryLower) || item.snippet.toLowerCase().includes(queryLower)
+  );
 }

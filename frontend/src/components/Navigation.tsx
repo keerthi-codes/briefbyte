@@ -87,7 +87,7 @@ export const Header = () => {
     <header className="h-16 border-b border-slate-200 bg-[#ffffff]/90 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-30 font-sans">
       <button
         onClick={() => setSearchOpen(true)}
-        className="flex items-center space-x-3 px-4 py-2 rounded-2xl clay-input text-slate-500 hover:text-slate-900 text-xs transition w-72 justify-between"
+        className="flex items-center space-x-3 px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 shadow-sm text-slate-500 hover:text-slate-900 text-xs transition w-72 justify-between focus:outline-none"
       >
         <div className="flex items-center space-x-2">
           <Search className="w-4 h-4 text-emerald-600" />

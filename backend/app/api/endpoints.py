@@ -33,6 +33,19 @@ def seed_demo_data(db: Session):
 def health_check():
     return {"status": "online", "app": "NoteWise AI API", "timestamp": datetime.utcnow().isoformat()}
 
+@router.get("/subjects", response_model=List[schemas.SubjectResponse])
+def get_subjects(db: Session = Depends(get_db)):
+    seed_demo_data(db)
+    return db.query(models.Subject).all()
+
+@router.post("/subjects", response_model=schemas.SubjectResponse)
+def create_subject(name: str = Form(...), db: Session = Depends(get_db)):
+    new_subj = models.Subject(name=name, color="#0ea5e9")
+    db.add(new_subj)
+    db.commit()
+    db.refresh(new_subj)
+    return new_subj
+
 @router.get("/notes", response_model=List[schemas.NoteResponse])
 def get_notes(db: Session = Depends(get_db)):
     seed_demo_data(db)
@@ -93,6 +106,7 @@ async def preprocess_preview(
 async def upload_note(
     title: str = Form(...),
     subject_id: Optional[int] = Form(None),
+    custom_subject: Optional[str] = Form(None),
     description: Optional[str] = Form(""),
     file: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db)
@@ -107,10 +121,19 @@ async def upload_note(
         b64_proc = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='800' style='background:%2309090b;'><text x='30' y='60' fill='%2300ffcc' font-size='22'>[OpenCV] Handwritten Note</text></svg>"
         ocr_res = OCRService.perform_ocr(b"", title)
 
+    final_subject_id = subject_id or 1
+    if subject_id == 0 and custom_subject:
+        # Create new custom subject
+        new_subj = models.Subject(name=custom_subject, color="#0ea5e9")
+        db.add(new_subj)
+        db.commit()
+        db.refresh(new_subj)
+        final_subject_id = new_subj.id
+
     # Save Note model
     note = models.Note(
         title=title,
-        subject_id=subject_id or 1,
+        subject_id=final_subject_id,
         description=description,
         original_image_url=b64_orig,
         processed_image_url=b64_proc,
@@ -146,11 +169,13 @@ async def upload_note(
 
     db.commit()
 
+    subj = db.query(models.Subject).filter(models.Subject.id == final_subject_id).first()
+
     return schemas.NoteResponse(
         id=note.id,
         title=note.title,
-        subject_name="General",
-        subject_color="#6366f1",
+        subject_name=subj.name if subj else "General",
+        subject_color=subj.color if subj else "#6366f1",
         description=note.description,
         original_image_url=note.original_image_url,
         processed_image_url=note.processed_image_url,

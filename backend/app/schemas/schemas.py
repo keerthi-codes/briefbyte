@@ -138,3 +138,13 @@ class AnalyticsResponse(BaseModel):
     weak_concepts_count: int
     recent_activity: List[dict]
     mastery_by_subject: List[dict]
+
+# Subject Schema
+class SubjectResponse(BaseModel):
+    id: int
+    name: str
+    color: str
+    icon: Optional[str] = None
+
+    class Config:
+        from_attributes = True

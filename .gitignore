@@ -6,3 +6,11 @@ build/
 .env.local
 __pycache__/
 *.pyc
+venv/
+env/
+.venv/
+backend/data/
+mysql_data/
+*.db
+*.sqlite3
+.vscode/

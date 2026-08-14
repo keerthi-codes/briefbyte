@@ -1,6 +1,18 @@
 version: '3.8'
 
 services:
+  db:
+    image: mysql:8.0
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ""
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: notewise
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+    restart: always
+
   backend:
     build:
       context: ./backend
@@ -8,10 +20,12 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=sqlite:///./notewise.db
+      - DATABASE_URL=mysql+pymysql://root:@db:3306/notewise
       - GEMINI_API_KEY=${GEMINI_API_KEY}
     volumes:
       - ./backend/data:/app/data
+    depends_on:
+      - db
     restart: always
 
   frontend:

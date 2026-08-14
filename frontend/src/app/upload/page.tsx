@@ -1,16 +1,18 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar, Header } from "@/components/Navigation";
-import { uploadNote, preprocessPreview } from "@/lib/api";
+import { uploadNote, preprocessPreview, fetchSubjects, createSubject, Subject } from "@/lib/api";
 import {
   UploadCloud,
   Sliders,
   Sparkles,
   RefreshCw,
   ArrowRight,
-  FileText
+  FileText,
+  Plus,
+  X as CloseIcon
 } from "lucide-react";
 
 export default function UploadPage() {
@@ -20,11 +22,17 @@ export default function UploadPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [subjectId, setSubjectId] = useState(1);
+  const [customSubject, setCustomSubject] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [origPreviewUrl, setOrigPreviewUrl] = useState<string>("");
   const [procPreviewUrl, setProcPreviewUrl] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [processingOpenCV, setProcessingOpenCV] = useState(false);
+  const [subjectsList, setSubjectsList] = useState<Subject[]>([]);
+
+  useEffect(() => {
+    fetchSubjects().then(setSubjectsList);
+  }, []);
 
   const [options, setOptions] = useState({
     denoise: true,
@@ -76,7 +84,7 @@ export default function UploadPage() {
 
     setLoading(true);
     try {
-      const newNote = await uploadNote(title, description, file || undefined);
+      const newNote = await uploadNote(title, description, subjectId, customSubject, file || undefined);
       router.push(`/notes/${newNote.id}`);
     } catch (err) {
       console.error(err);
@@ -120,15 +128,62 @@ export default function UploadPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Subject</label>
-                  <select
-                    value={subjectId}
-                    onChange={(e) => setSubjectId(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 clay-input text-xs text-slate-900"
-                  >
-                    <option value={1}>Artificial Intelligence</option>
-                    <option value={2}>Mathematics</option>
-                    <option value={3}>Computer Science</option>
-                  </select>
+                  {subjectId !== 0 ? (
+                    <div className="flex items-center space-x-2">
+                      <select
+                        value={subjectId}
+                        onChange={(e) => setSubjectId(Number(e.target.value))}
+                        className="flex-1 px-4 py-2.5 clay-input text-xs text-slate-900"
+                      >
+                        {subjectsList.map((subj) => (
+                          <option key={subj.id} value={subj.id}>{subj.name}</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => setSubjectId(0)}
+                        className="w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 hover:shadow-sm transition"
+                        title="Add Custom Subject"
+                      >
+                        <Plus className="w-5 h-5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center space-x-2 animate-fadeIn">
+                      <div className="relative flex-1">
+                        <input
+                          type="text"
+                          required
+                          value={customSubject}
+                          onChange={(e) => setCustomSubject(e.target.value)}
+                          onKeyDown={async (e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (!customSubject.trim()) return;
+                              const newSubj = await createSubject(customSubject.trim());
+                              setSubjectsList((prev) => [...prev, newSubj]);
+                              setSubjectId(newSubj.id);
+                              setCustomSubject("");
+                            }
+                          }}
+                          placeholder="Type & press Enter to save..."
+                          className="w-full pl-4 pr-10 py-2.5 clay-input text-xs text-slate-900"
+                          autoFocus
+                        />
+                        <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
+                          <Plus className="w-4 h-4 text-emerald-600" />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setSubjectId(1); setCustomSubject(""); }}
+                        className="w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-xl bg-slate-200 text-slate-600 hover:bg-slate-300 hover:text-slate-900 transition"
+                        title="Cancel"
+                      >
+                        <CloseIcon className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div>
